@@ -7,10 +7,10 @@ locals {
   ])
 }
 
+# Leave shared project APIs enabled when removing the lab.
 resource "google_project_service" "api" {
   for_each           = local.apis
   service            = each.key
-  # Leave shared project APIs enabled when removing the lab.
   disable_on_destroy = false
 }
 
