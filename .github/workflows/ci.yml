@@ -23,8 +23,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -t cloud-lab app
       - run: docker run -d --name lab -p 127.0.0.1:8080:8080 -e APP_CONFIG=synthetic cloud-lab
-      - run: |
-          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8080/health
-          curl -fsS http://127.0.0.1:8080/ready
+      - name: Wait for the container and verify HTTP responses
+        run: |
+          curl --retry 20 --retry-all-errors --retry-delay 1 --max-time 3 --retry-max-time 30 -fsS http://127.0.0.1:8080/health | python -c 'import json,sys; assert json.load(sys.stdin) == {"status":"ok"}'
+          curl --max-time 3 -fsS http://127.0.0.1:8080/ready | python -c 'import json,sys; assert json.load(sys.stdin) == {"ready":True}'
+      - if: failure()
+        run: docker logs lab
       - if: always()
         run: docker rm -f lab || true
