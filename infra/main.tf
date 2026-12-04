@@ -10,6 +10,7 @@ locals {
 resource "google_project_service" "api" {
   for_each           = local.apis
   service            = each.key
+  # Leave shared project APIs enabled when removing the lab.
   disable_on_destroy = false
 }
 
@@ -41,6 +42,7 @@ resource "google_secret_manager_secret_iam_member" "runtime" {
   member    = "serviceAccount:${google_service_account.runtime.email}"
 }
 
+# Create the service only after its image and secret version are available.
 resource "google_cloud_run_v2_service" "app" {
   count               = var.deploy_service ? 1 : 0
   name                = "cloud-lab"
@@ -52,6 +54,7 @@ resource "google_cloud_run_v2_service" "app" {
     service_account                  = google_service_account.runtime.email
     timeout                          = "30s"
     max_instance_request_concurrency = 20
+    # Scale to zero when idle; the instance limit is not a spending cap.
     scaling {
       min_instance_count = 0
       max_instance_count = 2
@@ -67,6 +70,7 @@ resource "google_cloud_run_v2_service" "app" {
       }
       env {
         name = "APP_CONFIG"
+        # Reference the secret version without reading its value into Terraform state.
         value_source {
           secret_key_ref {
             secret  = google_secret_manager_secret.app.secret_id
@@ -77,6 +81,7 @@ resource "google_cloud_run_v2_service" "app" {
     }
   }
 
+  # A digest identifies the same image even if a registry tag changes.
   lifecycle {
     precondition {
       condition = can(regex(
