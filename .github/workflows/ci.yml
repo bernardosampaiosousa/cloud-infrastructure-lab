@@ -27,7 +27,13 @@ jobs:
         run: |
           curl --retry 20 --retry-all-errors --retry-delay 1 --max-time 3 --retry-max-time 30 -fsS http://127.0.0.1:8080/health | python -c 'import json,sys; assert json.load(sys.stdin) == {"status":"ok"}'
           curl --max-time 3 -fsS http://127.0.0.1:8080/ready | python -c 'import json,sys; assert json.load(sys.stdin) == {"ready":True}'
+      - name: Verify readiness fails without configuration
+        run: |
+          docker run -d --name lab-unconfigured -p 127.0.0.1:8081:8080 cloud-lab
+          curl --retry 20 --retry-all-errors --retry-delay 1 --max-time 3 --retry-max-time 30 -fsS http://127.0.0.1:8081/health
+          test "$(curl --max-time 3 -sS -o /tmp/lab-ready.json -w '%{http_code}' http://127.0.0.1:8081/ready)" = 503
+          python -c 'import json; assert json.load(open("/tmp/lab-ready.json")) == {"ready":False}'
       - if: failure()
         run: docker logs lab
       - if: always()
-        run: docker rm -f lab || true
+        run: docker rm -f lab lab-unconfigured || true
