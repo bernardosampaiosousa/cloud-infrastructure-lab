@@ -51,6 +51,7 @@ resource "google_cloud_run_v2_service" "app" {
   deletion_protection = true
 
   template {
+    revision                         = var.candidate_revision == "" ? null : var.candidate_revision
     service_account                  = google_service_account.runtime.email
     timeout                          = "30s"
     max_instance_request_concurrency = 20
@@ -61,6 +62,24 @@ resource "google_cloud_run_v2_service" "app" {
     }
     containers {
       image = var.image
+      startup_probe {
+        timeout_seconds   = 2
+        period_seconds    = 5
+        failure_threshold = 6
+        http_get {
+          path = "/ready"
+          port = 8080
+        }
+      }
+      liveness_probe {
+        timeout_seconds   = 2
+        period_seconds    = 10
+        failure_threshold = 3
+        http_get {
+          path = "/health"
+          port = 8080
+        }
+      }
       resources {
         limits = {
           cpu    = "1"
@@ -81,8 +100,33 @@ resource "google_cloud_run_v2_service" "app" {
     }
   }
 
+  # A first deployment has no previous revision. Subsequent rollouts pin both targets.
+  dynamic "traffic" {
+    for_each = var.stable_revision == "" ? [] : [var.stable_revision]
+    content {
+      type     = "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      revision = traffic.value
+      percent  = 100 - var.candidate_percent
+    }
+  }
+
+  traffic {
+    type     = var.stable_revision == "" ? "TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST" : "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+    revision = var.stable_revision == "" ? null : var.candidate_revision
+    percent  = var.stable_revision == "" ? 100 : var.candidate_percent
+    tag      = var.stable_revision == "" ? null : "candidate"
+  }
+
   # A digest identifies the same image even if a registry tag changes.
   lifecycle {
+    precondition {
+      condition = (
+        var.stable_revision == ""
+        ? var.candidate_percent == 0
+        : var.candidate_revision != "" && var.stable_revision != var.candidate_revision
+      )
+      error_message = "A rollout requires distinct stable and candidate revisions; initial deployment cannot specify a traffic split."
+    }
     precondition {
       condition = can(regex(
         "^${var.region}-docker\\.pkg\\.dev/${var.project_id}/cloud-lab/[a-z0-9_-]+@sha256:[a-f0-9]{64}$",

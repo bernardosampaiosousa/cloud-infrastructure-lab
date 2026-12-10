@@ -29,3 +29,34 @@ variable "secret_version" {
     error_message = "Use a numeric secret version rather than latest."
   }
 }
+
+
+variable "stable_revision" {
+  description = "Previously validated revision of cloud-lab. Empty on first deployment."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.stable_revision == "" || can(regex("^cloud-lab-[a-z0-9]([a-z0-9-]*[a-z0-9])?$", var.stable_revision))
+    error_message = "Use an existing cloud-lab revision name."
+  }
+}
+
+variable "candidate_revision" {
+  description = "Explicit, immutable revision name for a new rollout."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.candidate_revision == "" || can(regex("^cloud-lab-[a-z0-9]([a-z0-9-]*[a-z0-9])?$", var.candidate_revision))
+    error_message = "Use a cloud-lab revision name."
+  }
+}
+
+variable "candidate_percent" {
+  description = "Traffic to the candidate during a controlled rollout; default zero."
+  type        = number
+  default     = 0
+  validation {
+    condition     = var.candidate_percent >= 0 && var.candidate_percent <= 100 && floor(var.candidate_percent) == var.candidate_percent
+    error_message = "Traffic must be an integer from 0 to 100."
+  }
+}
