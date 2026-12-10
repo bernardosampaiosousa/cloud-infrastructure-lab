@@ -28,7 +28,7 @@ terraform validate
 terraform test
 ```
 
-Mocked plan tests exercise the opt-in service, its scaling limit, deletion protection and immutable image rule. They do not contact Google Cloud or prove that an actual deployment will succeed. The provider is downloaded from the registry. Generate and review the provider lock file before a real deployment.
+Mocked plan tests exercise the opt-in service, its scaling limit, deletion protection, immutable image rule, HTTP probes and controlled traffic allocation. They do not contact Google Cloud or prove that an actual deployment will succeed. The provider is downloaded from the registry. Generate and review the provider lock file before a real deployment.
 
 To try the application locally from the repository root:
 
@@ -45,6 +45,14 @@ Use a dedicated disposable GCP project with billing and appropriate permissions.
 
 Cloud Run scales to zero by default and the revision has a two-instance maximum. This is not a strict spending cap. Registry storage, secrets, networking and other resources may incur charges. The service has deletion protection; cleanup requires an explicit reviewed change. Foundation resources must also be cleaned up when no longer needed. APIs are deliberately not disabled on destroy. Do not use an existing company project for this lab.
 
+## Controlled rollout (design and mocked validation)
+
+The service uses HTTP startup checks on `/ready` and liveness checks on `/health`. A missing configuration value keeps a new container from passing startup. The CI container test also checks the unconfigured response.
+
+For subsequent releases, set distinct named stable and candidate revisions and start with `candidate_percent = 0`. Terraform pins the stable revision at 100% and tags the new candidate for an authorized smoke test. Increase the percentage only after review, or return it to zero to roll back traffic. See [the operator runbook](docs/rollout.md). A first deployment has no stable revision and sends traffic to the latest ready revision.
+
+This design follows the [Cloud Run gradual rollout documentation](https://cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration). Mocked plans cannot verify actual IAM, resource availability, revision creation or traffic behavior.
+
 ## Boundaries
 
-The workflow is validation and continuous integration, not automatic cloud delivery. Actual deployment, federated CI credentials, remote encrypted state, budget alerts, rollback exercises and cloud observability are future extensions. Local state must not be committed. No live GCP deployment or cost claim has been verified.
+The workflow is validation and continuous integration, not automatic cloud delivery. Actual deployment, federated CI credentials, remote encrypted state, budget alerts, a live rollback exercise and cloud observability remain future extensions. Local state must not be committed. No live GCP deployment or cost claim has been verified.
