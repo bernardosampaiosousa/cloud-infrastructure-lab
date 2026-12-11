@@ -148,7 +148,7 @@ run "pinned_secret_and_runtime_limits" {
     secret_version = "3"
   }
   assert {
-    condition     = google_cloud_run_v2_service.app[0].template[0].containers[0].env[0].value_source[0].secret_key_ref[0].version == "3"
+    condition     = one(one(one(google_cloud_run_v2_service.app[0].template[0].containers[0].env).value_source).secret_key_ref).version == "3"
     error_message = "The runtime must use the selected immutable secret version."
   }
   assert {
