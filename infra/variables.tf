@@ -1,11 +1,19 @@
 variable "project_id" {
   description = "Existing, dedicated sandbox GCP project."
   type        = string
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{4,28}[a-z0-9]$", var.project_id))
+    error_message = "Use a standard GCP project ID (6-30 lowercase letters, digits and hyphens)."
+  }
 }
 
 variable "region" {
   type    = string
   default = "us-central1"
+  validation {
+    condition     = can(regex("^[a-z]+-[a-z]+[0-9]+$", var.region))
+    error_message = "Use a GCP region name such as us-central1."
+  }
 }
 
 variable "deploy_service" {

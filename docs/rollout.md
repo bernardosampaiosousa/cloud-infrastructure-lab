@@ -16,8 +16,8 @@ The runtime identity only needs access to its application secret.
 
 ## First deployment
 
-From `infra/`, initialize Terraform and review the provider lock file.
-Set the sandbox project and region in a local, ignored tfvars file. With
+From `infra/`, initialize Terraform with `terraform init -lockfile=readonly` and review the committed provider lock file.
+Copy `terraform.tfvars.example` to an ignored local `terraform.tfvars` and replace the fictional project ID and region with the dedicated sandbox values. With
 `deploy_service = false`, review a saved foundation plan before applying it.
 This creates the registry, service account and secret metadata.
 

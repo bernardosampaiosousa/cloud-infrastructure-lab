@@ -14,7 +14,8 @@ jobs:
         with:
           terraform_version: 1.10.5
       - run: terraform fmt -check -recursive
-      - run: terraform init -backend=false -input=false
+      - run: terraform init -backend=false -input=false -lockfile=readonly
+      - run: git diff --exit-code -- .terraform.lock.hcl
       - run: terraform validate
       - run: terraform test
   container:

@@ -7,3 +7,10 @@
 .env
 __pycache__/
 crash.log
+*.tfvars.json
+*.tfplan.*
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
