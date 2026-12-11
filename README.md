@@ -28,7 +28,7 @@ terraform validate
 terraform test
 ```
 
-Mocked plan tests exercise the opt-in service, its scaling limit, deletion protection, immutable image rule, HTTP probes and controlled traffic allocation. They do not contact Google Cloud or prove that an actual deployment will succeed. The provider is downloaded from the registry. Generate and review the provider lock file before a real deployment.
+Mocked plan tests exercise the opt-in service, its scaling and concurrency limits, deletion protection, immutable image and secret-version rules, input validation, HTTP probes and controlled traffic allocation. The example `infra/terraform.tfvars.example` uses a fictional project and defaults to foundation only; copy it to an ignored local `terraform.tfvars` only for an intentional sandbox deployment. They do not contact Google Cloud or prove that an actual deployment will succeed. The provider is downloaded from the registry. Generate and review the provider lock file before a real deployment.
 
 To try the application locally from the repository root:
 

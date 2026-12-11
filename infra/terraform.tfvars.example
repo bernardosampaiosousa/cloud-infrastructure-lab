@@ -1,0 +1,11 @@
+# Example only. Copy to terraform.tfvars in a dedicated sandbox and edit locally.
+project_id = "cloud-lab-example"
+region     = "us-central1"
+
+# Foundation only; no Cloud Run service until explicitly enabled.
+deploy_service     = false
+image              = ""
+secret_version     = "1"
+stable_revision    = ""
+candidate_revision = ""
+candidate_percent  = 0
